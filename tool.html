@@ -1,0 +1,382 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<meta name="theme-color" content="#050a18">
+<title>IZC Tool — Tạo file không cần cổng key</title>
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+:root{--bg:#050a18;--card:#0b1226;--card2:#111a33;--line:#1e2a4a;--txt:#e8eefc;--dim:#8496b8;--acc:#38bdf8;--ok:#34d399;--bad:#f87171;--warn:#fbbf24}
+html,body{margin:0;padding:0;background:var(--bg);color:var(--txt);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif}
+body{padding:14px 12px 40px;max-width:620px;margin:0 auto;line-height:1.45}
+h1{font-size:19px;margin:6px 0 2px;letter-spacing:.3px}
+h1 span{color:var(--acc)}
+.sub{color:var(--dim);font-size:12.5px;margin-bottom:14px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:13px;margin-bottom:12px}
+.card h2{font-size:13px;margin:0 0 10px;color:var(--dim);font-weight:600;letter-spacing:.6px;text-transform:uppercase}
+label{display:block;font-size:12.5px;color:var(--dim);margin:9px 0 5px}
+input[type=text],select,input[type=number]{width:100%;background:var(--card2);border:1px solid var(--line);color:var(--txt);border-radius:10px;padding:11px;font-size:14px;outline:none}
+input[type=text]:focus,select:focus{border-color:var(--acc)}
+.row{display:flex;gap:8px;align-items:center}
+.row>*{flex:1}
+.row .fix{flex:0 0 auto}
+button{border:0;border-radius:10px;padding:11px 14px;font-size:14px;font-weight:600;background:var(--card2);color:var(--txt);cursor:pointer;border:1px solid var(--line)}
+button.primary{background:linear-gradient(180deg,#38bdf8,#0ea5e9);color:#04121f;border:0}
+button.ok{background:linear-gradient(180deg,#34d399,#10b981);color:#052015;border:0}
+button:disabled{opacity:.45;cursor:not-allowed}
+.big{width:100%;padding:14px;font-size:15px;margin-top:12px}
+.swatch{display:flex;gap:8px;align-items:center}
+input[type=color]{-webkit-appearance:none;appearance:none;border:1px solid var(--line);border-radius:10px;width:52px;height:42px;background:var(--card2);padding:3px;cursor:pointer}
+input[type=range]{width:100%;accent-color:var(--acc)}
+.klist{display:flex;flex-direction:column;gap:7px;margin-top:10px}
+.krow{display:flex;align-items:center;gap:8px;background:var(--card2);border:1px solid var(--line);border-radius:10px;padding:8px 10px;font-size:12.5px}
+.krow .k{font-family:ui-monospace,Menlo,monospace;font-size:12.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1}
+.krow .p{color:var(--ok);font-family:ui-monospace,monospace}
+.krow .p.zero{color:var(--bad)}
+.krow .x{color:var(--dim);cursor:pointer;padding:0 4px;font-size:15px}
+.tag{display:inline-block;font-size:11px;padding:2px 7px;border-radius:20px;background:#132a44;color:var(--acc);margin-left:6px}
+#log{font-family:ui-monospace,Menlo,monospace;font-size:11.5px;color:var(--dim);background:#060b16;border:1px solid var(--line);border-radius:10px;padding:9px;height:132px;overflow:auto;white-space:pre-wrap;word-break:break-all}
+.badge{font-size:11px;padding:2px 8px;border-radius:20px;border:1px solid var(--line);color:var(--dim)}
+.badge.on{color:var(--ok);border-color:#14532d;background:#052e1a}
+.badge.off{color:var(--bad);border-color:#7f1d1d;background:#2a0b0b}
+.hint{font-size:12px;color:var(--dim);margin-top:8px;line-height:1.5}
+.hint b{color:var(--txt);font-weight:600}
+a{color:var(--acc)}
+.seg{display:flex;gap:6px;background:var(--card2);border:1px solid var(--line);border-radius:11px;padding:4px}
+.seg button{flex:1;background:transparent;border:0;padding:9px;font-size:13px;color:var(--dim);border-radius:8px}
+.seg button.on{background:#123;background:#12304d;color:var(--txt)}
+</style>
+</head>
+<body>
+
+<h1>IZC <span>Tool</span> — vào thẳng, không cổng key</h1>
+<div class="sub">Bỏ ô nhập key · giữ nguyên phần server tạo pack · tự đổi key khi hết lượt</div>
+
+<div class="card">
+  <h2>Kho key</h2>
+  <div class="row">
+    <input type="text" id="kin" placeholder="IZC-XXXX-XXXX-XXXX" spellcheck="false" autocomplete="off" autocapitalize="characters">
+    <button class="primary fix" id="kadd">Thêm</button>
+  </div>
+  <div class="row" style="margin-top:8px">
+    <button id="kfree">🔑 Lấy key free (2 link)</button>
+    <button id="kcheck" class="fix">Kiểm tra</button>
+  </div>
+  <div class="klist" id="klist"></div>
+  <div class="hint">
+    Key dán 1 lần là lưu máy. Hết lượt thì tool tự nhảy sang key kế tiếp.<br>
+    Cần thêm key → bấm <b>Lấy key free</b>, đi 2 link, key tự động nhảy vào kho.
+  </div>
+</div>
+
+<div class="card">
+  <h2>Tạo file</h2>
+  <label>Nền tảng</label>
+  <div class="seg" id="plat">
+    <button data-v="android" class="on">ADR (Android)</button>
+    <button data-v="ios">IOS</button>
+  </div>
+
+  <label>Loại file</label>
+  <div class="seg" id="targ" style="margin-top:6px">
+    <button data-v="weapon" class="on">Súng</button>
+    <button data-v="avatar">Nhân vật</button>
+  </div>
+
+  <label>Màu XRay</label>
+  <div class="swatch">
+    <input type="color" id="cbody" value="#ff0000">
+    <input type="text" id="cbodyH" value="#ff0000">
+  </div>
+
+  <label>Màu viền</label>
+  <div class="swatch">
+    <input type="color" id="cout" value="#ffffff">
+    <input type="text" id="coutH" value="#ffffff">
+  </div>
+
+  <label>Độ dày viền: <span id="wv">3</span></label>
+  <input type="range" id="ow" min="1" max="6" step="1" value="3">
+
+  <label>Số file cần tạo (tự đổi màu mỗi file)</label>
+  <input type="number" id="count" value="1" min="1" max="30">
+
+  <button class="primary big" id="go">⚡ Tạo &amp; tải file</button>
+  <div class="hint" id="hintGo"></div>
+</div>
+
+<div class="card">
+  <h2>Nhật ký</h2>
+  <div id="log"></div>
+  <div style="display:flex;gap:8px;margin-top:9px">
+    <button id="clr" class="fix" style="font-size:12px;padding:8px 12px">Xoá log</button>
+    <span class="badge" id="netbadge">Server: chưa kết nối</span>
+  </div>
+</div>
+
+<script>
+(function(){
+"use strict";
+var BASES=[
+  "https://103.124.94.89.sslip.io",
+  "https://103-124-94-89.sslip.io",
+  "https://103.124.94.89.nip.io",
+  "https://103-124-94-89.nip.io"
+];
+var baseIdx=0;
+var DEV_KEY="pv7k_dev", POOL_KEY="izc_pool", ORIG_KEY="pv7k_key";
+
+function device(){
+  var d=localStorage.getItem(DEV_KEY);
+  if(!d){
+    var s=""; var ch="abcdefghijklmnopqrstuvwxyz0123456789";
+    for(var i=0;i<6;i++) s+=ch[Math.floor(Math.random()*ch.length)];
+    var s2=""; for(var j=0;j<6;j++) s2+=ch[Math.floor(Math.random()*ch.length)];
+    d="web-"+s+"-"+s2; localStorage.setItem(DEV_KEY,d);
+  }
+  return d;
+}
+function log(m,cls){
+  var el=document.getElementById("log");
+  var t=new Date().toLocaleTimeString("vi-VN");
+  el.insertAdjacentHTML("beforeend","<div>"+t+"  "+String(m).replace(/[<>&]/g,function(c){return {"<":"&lt;",">":"&gt;","&":"&amp;"}[c]})+"</div>");
+  el.scrollTop=el.scrollHeight;
+}
+function badge(on,txt){
+  var b=document.getElementById("netbadge");
+  b.className="badge "+(on?"on":"off"); if(txt) b.textContent=txt;
+}
+function code(key){ return "U"+key+"-T"+Date.now(); }
+
+function apiFetch(path,body,ms){
+  ms=ms||15000;
+  var order=BASES.slice(baseIdx).concat(BASES.slice(0,baseIdx));
+  var i=0;
+  function attempt(){
+    if(i>=order.length) return Promise.reject(new Error("network"));
+    var url=order[i++]+path;
+    var ctl=new AbortController();
+    var tm=setTimeout(function(){ctl.abort();},ms);
+    return fetch(url,{
+      method:"POST",
+      headers:{"Content-Type":"text/plain;charset=UTF-8"},
+      body:JSON.stringify(body||{}),
+      signal:ctl.signal,
+      mode:"cors"
+    }).then(function(r){
+      clearTimeout(tm);
+      baseIdx=BASES.indexOf(order[i-1]); if(baseIdx<0) baseIdx=0;
+      badge(true,"Server: OK");
+      return r;
+    }).catch(function(e){
+      clearTimeout(tm);
+      return attempt();
+    });
+  }
+  return attempt();
+}
+
+function readPool(){ try{return JSON.parse(localStorage.getItem(POOL_KEY)||"[]");}catch(e){return [];} }
+function savePool(p){ localStorage.setItem(POOL_KEY,JSON.stringify(p)); renderPool(); }
+
+function renderPool(){
+  var p=readPool(), el=document.getElementById("klist");
+  if(!p.length){ el.innerHTML='<div class="hint" style="margin:0">Chưa có key nào — dán key vào ô trên, hoặc bấm Lấy key free.</div>'; updateHint(); return; }
+  el.innerHTML=p.map(function(it,idx){
+    var st=it.state||"?";
+    var cls=st==="ok"?"p":"p zero";
+    var left=(it.left==null?"?":it.left)+"/"+(it.limit==null?"?":it.limit);
+    return '<div class="krow"><span class="k">'+it.k+'</span><span class="'+cls+'">'+left+'</span><span class="x" data-i="'+idx+'">✕</span></div>';
+  }).join("");
+  Array.prototype.forEach.call(el.querySelectorAll(".x"),function(x){
+    x.onclick=function(){ var p2=readPool(); p2.splice(+x.dataset.i,1); savePool(p2); };
+  });
+  updateHint();
+}
+function pickKey(){
+  var p=readPool();
+  for(var i=0;i<p.length;i++){ if(p[i].state==="ok" && (p[i].left==null || p[i].left>0)) return p[i]; }
+  for(var j=0;j<p.length;j++){ if(p[j].state!=="bad") return p[j]; }
+  return null;
+}
+function updateHint(){
+  var p=readPool(), act=p.filter(function(x){return x.state==="ok" && (x.left==null||x.left>0);}).length;
+  var h=document.getElementById("hintGo");
+  h.innerHTML = act? ("Đang có <b>"+act+"</b> key còn lượt. Mỗi key thường được 2 file/ngày.")
+                  : "Cần ít nhất 1 key còn lượt. Bấm <b>Lấy key free</b> ở trên để có key.";
+}
+
+function verify(it){
+  return apiFetch("/api/key/check",{code:code(it.k),device:device()}).then(function(r){
+    return r.text().then(function(t){
+      var j; try{j=JSON.parse(t);}catch(e){ j={error:t.slice(0,120)}; }
+      if(r.ok && j.state==="ok"){
+        it.state="ok"; it.left=j.left; it.limit=j.limit; it.sess=j.sess; it.sessT=Date.now()+(j.sessTtl||2.7e6); it.note=j.note||"";
+        log("✔ "+it.k+" — còn "+j.left+"/"+j.limit);
+      }else{
+        it.state="bad"; it.left=0; it.sess=null;
+        log("✕ "+it.k+" — "+(j.error||j.state||("HTTP "+r.status)));
+      }
+      return it;
+    });
+  }).catch(function(e){ log("✕ không gọi được server khi kiểm key"); throw e; });
+}
+
+function addKey(raw){
+  var k=String(raw||"").toUpperCase().replace(/[^A-Z0-9\-]/g,"");
+  var m=k.match(/IZC-[A-Z0-9]{4}-[A-Z0-9]{4}-[A-Z0-9]{4}/);
+  if(!m){ log("✕ Key không đúng dạng IZC-XXXX-XXXX-XXXX"); return Promise.reject(new Error("bad")); }
+  k=m[0];
+  var p=readPool();
+  if(p.some(function(x){return x.k===k;})){ log("• Key đã có trong kho: "+k); return Promise.resolve(); }
+  var it={k:k,state:"?",left:null,limit:null,sess:null,addT:Date.now()};
+  p.push(it); savePool(p);
+  return verify(it).then(function(){ savePool(p); }).catch(function(){ savePool(p); });
+}
+
+function hex2hsl(h){
+  h=h.replace("#","");
+  if(h.length===3) h=h[0]+h[0]+h[1]+h[1]+h[2]+h[2];
+  var r=parseInt(h.substr(0,2),16)/255,g=parseInt(h.substr(2,2),16)/255,b=parseInt(h.substr(4,2),16)/255;
+  var mx=Math.max(r,g,b),mn=Math.min(r,g,b),d=mx-mn,hue=0,s=0,l=(mx+mn)/2;
+  if(d){ s=l>0.5?d/(2-mx-mn):d/(mx+mn);
+    if(mx===r) hue=((g-b)/d+(g<b?6:0)); else if(mx===g) hue=(b-r)/d+2; else hue=(r-g)/d+4; hue*=60; }
+  return [hue,s,l];
+}
+function hsl2hex(hh,s,l){
+  hh=((hh%360)+360)%360/360;
+  function f(p,q,t){ if(t<0)t+=1; if(t>1)t-=1; if(t<1/6)return p+(q-p)*6*t; if(t<1/2)return q; if(t<2/3)return p+(q-p)*(2/3-t)*6; return p; }
+  var r,g,b;
+  if(s===0){r=g=b=l;}else{ var q=l<0.5?l*(1+s):l+s-l*s, p=2*l-q; r=f(p,q,hh+1/3); g=f(p,q,hh); b=f(p,q,hh-1/3); }
+  function x(v){ var n=Math.round(v*255).toString(16); return n.length<2?"0"+n:n; }
+  return "#"+x(r)+x(g)+x(b);
+}
+function shift(h,deg){
+  var c=hex2hsl(h); var nh=(c[0]+deg)%360; return hsl2hex(nh,c[1]||0.9,Math.min(0.65,Math.max(0.35,c[2]||0.5))); }
+function randId(){ return "r"+Date.now().toString(36)+Math.random().toString(36).slice(2,7); }
+
+function genOne(opts){
+  var ku=pickKey();
+  if(!ku) return Promise.reject(new Error("no-key"));
+  var needRefresh = !ku.sess || !ku.sessT || ku.sessT<Date.now()+30000 || ku.left===0;
+  var pre = needRefresh ? verify(ku).then(function(){ savePool(readPool()); if(ku.state!=="ok") throw new Error("key-dead"); }) : Promise.resolve();
+  return pre.then(function(){
+    ku = readPool().filter(function(x){return x.k===ku.k;})[0] || ku;
+    if(ku.state!=="ok") throw new Error("key-dead");
+    var body={code:code(ku.k),device:device(),sess:ku.sess,platform:opts.platform,target:opts.target,
+              opts:{style:"xray",body:opts.body,outline:opts.outline,outlineWidth:opts.outlineWidth},reqId:randId()};
+    return apiFetch("/api/gen",body,90000).then(function(r){
+      var left=r.headers.get("x-left"), lim=r.headers.get("x-limit"), rep=r.headers.get("x-report");
+      if(left!=null){ var p=readPool(); p.forEach(function(x){ if(x.k===ku.k){ x.left=+left; if(lim!=null)x.limit=+lim; } }); savePool(p); }
+      var ct=(r.headers.get("content-type")||"").toLowerCase();
+      if(!r.ok || ct.indexOf("json")>=0){
+        return r.text().then(function(t){
+          var j; try{j=JSON.parse(t);}catch(e){ j={error:t.slice(0,160)}; }
+          var msg=j.error||("HTTP "+r.status);
+          if(/hết hạn|hết hiệu lực|phiên/i.test(msg)){ var p2=readPool(); p2.forEach(function(x){ if(x.k===ku.k){x.state="bad";x.left=0;x.sess=null;} }); savePool(p2); }
+          throw new Error(msg);
+        });
+      }
+      var fn=r.headers.get("x-filename") || ("izc_"+opts.target+"_"+Date.now()+".zip");
+      return r.blob().then(function(bl){
+        var a=document.createElement("a");
+        a.href=URL.createObjectURL(bl); a.download=fn;
+        document.body.appendChild(a); a.click();
+        setTimeout(function(){ URL.revokeObjectURL(a.href); a.remove(); },4000);
+        log("✔ tải về: "+fn+"  ("+Math.round(bl.size/1024)+" KB)"+(left!=null?("  · key còn "+left):""));
+        return fn;
+      });
+    });
+  });
+}
+
+/* ---- UI wiring ---- */
+var plat="android", targ="weapon";
+Array.prototype.forEach.call(document.querySelectorAll("#plat button"),function(b){
+  b.onclick=function(){ plat=b.dataset.v; Array.prototype.forEach.call(document.querySelectorAll("#plat button"),function(x){x.className=(x===b?"on":"");}); };
+});
+Array.prototype.forEach.call(document.querySelectorAll("#targ button"),function(b){
+  b.onclick=function(){ targ=b.dataset.v; Array.prototype.forEach.call(document.querySelectorAll("#targ button"),function(x){x.className=(x===b?"on":"");}); };
+});
+function linkColor(a,b){ var A=document.getElementById(a),B=document.getElementById(b);
+  A.oninput=function(){B.value=A.value;}; B.oninput=function(){ if(/^#[0-9a-f]{6}$/i.test(B.value)) A.value=B.value; }; }
+linkColor("cbody","cbodyH"); linkColor("cout","coutH");
+document.getElementById("ow").oninput=function(){ document.getElementById("wv").textContent=this.value; };
+
+document.getElementById("kadd").onclick=function(){
+  var v=document.getElementById("kin").value.trim(); if(!v) return;
+  addKey(v).then(function(){ document.getElementById("kin").value=""; });
+};
+document.getElementById("kin").addEventListener("keydown",function(e){ if(e.key==="Enter") document.getElementById("kadd").click(); });
+
+document.getElementById("kcheck").onclick=function(){
+  var p=readPool(); if(!p.length){ log("• Kho chưa có key"); return; }
+  log("… kiểm tra "+p.length+" key");
+  var i=0;
+  (function next(){
+    if(i>=p.length){ savePool(p); return; }
+    verify(p[i++]).then(next).catch(next);
+  })();
+};
+
+document.getElementById("kfree").onclick=function(){
+  window.open("/goc.html","_blank");
+  log("… mở trang lấy key, đi 2 link rồi quay lại đây — key tự nhảy vào kho");
+  if(window.__poll) clearInterval(window.__poll);
+  var t0=Date.now();
+  window.__poll=setInterval(function(){
+    if(Date.now()-t0>15*60000){ clearInterval(window.__poll); return; }
+    var raw=localStorage.getItem(ORIG_KEY);
+    if(!raw) return;
+    var k=null;
+    try{ var j=JSON.parse(raw); k=j.u||j.key||null; }catch(e){ var m=String(raw).match(/IZC-[A-Z0-9]{4}-[A-Z0-9]{4}-[A-Z0-9]{4}/); if(m)k=m[0]; }
+    if(k){
+      var p=readPool();
+      if(!p.some(function(x){return x.k===k;})){
+        clearInterval(window.__poll);
+        log("… nhận được key mới, đang thêm");
+        addKey(k);
+      }
+    }
+  },2000);
+};
+
+document.getElementById("go").onclick=function(){
+  var btn=this;
+  var body=document.getElementById("cbodyH").value||"#ff0000";
+  var out=document.getElementById("coutH").value||"#ffffff";
+  var ow=+document.getElementById("ow").value||3;
+  var n=Math.max(1,Math.min(30,+document.getElementById("count").value||1));
+  if(!readPool().length){ log("✕ Chưa có key — thêm key hoặc lấy key free trước"); return; }
+  btn.disabled=true; btn.textContent="⏳ đang tạo…";
+  var i=0, done=0;
+  (function next(){
+    if(i>=n){ btn.disabled=false; btn.textContent="⚡ Tạo & tải file"; log("— xong "+done+"/"+n+" file"); return; }
+    var o={platform:plat,target:targ,body:shift(body,i*47),outline:out,outlineWidth:ow};
+    i++;
+    log("… tạo #"+i+" ("+plat+"/"+targ+"/"+o.body+")");
+    genOne(o).then(function(){ done++; setTimeout(next,900); })
+      .catch(function(e){
+        var m=e&&e.message||"";
+        if(m==="no-key"){ log("✕ hết key còn lượt — bấm Lấy key free để thêm"); btn.disabled=false; btn.textContent="⚡ Tạo & tải file"; return; }
+        if(m==="key-dead"){ log("✕ key này chết, thử key khác"); setTimeout(next,400); return; }
+        log("✕ lỗi: "+m);
+        if(/tạm khoá|origin|403/i.test(m)){ log("• server đang khoá tạm IP này — đổi Wi-Fi/4G rồi thử lại"); btn.disabled=false; btn.textContent="⚡ Tạo & tải file"; return; }
+        setTimeout(next,1200);
+      });
+  })();
+};
+
+document.getElementById("clr").onclick=function(){ document.getElementById("log").innerHTML=""; };
+
+/* khôi phục kho + tự bắt key từ trang gốc */
+renderPool();
+log("sẵn sàng · device "+device());
+if(!readPool().length && localStorage.getItem(ORIG_KEY)){
+  try{ var j=JSON.parse(localStorage.getItem(ORIG_KEY)); if(j&&j.u) addKey(j.u); }catch(e){}
+}
+})();
+</script>
+</body>
+</html>
